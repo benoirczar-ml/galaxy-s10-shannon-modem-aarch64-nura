@@ -1,0 +1,22 @@
+/*
+ * Staging DT fragment for the s5000ap-cpif driver.
+ * Include from exynos9820-beyond1lte.dts after validating the IRQ wiring.
+ */
+
+/ {
+	modem_cpif: modem-cpif@15860000 {
+		compatible = "samsung,exynos9820-s5000ap-cpif";
+		reg = <0x0 0x15860000 0x4000>,
+		      <0x0 0x15920000 0x180>,
+		      <0x0 0x15020000 0x4>,
+		      <0x0 0xf0000000 0x0b900000>;
+		reg-names = "pmu", "issr", "ap2cp-cfg", "modem-if";
+		interrupt-parent = <&gic>;
+
+		/* Values copied from Samsung's S5000AP DT. */
+		interrupts = <0 375 0>, <0 68 0>, <0 67 0>, <0 66 0>;
+		interrupt-names = "CP2AP_WAKEUP", "DIT_BUS_ERR",
+				  "DIT_RX_DONE", "DIT_TX_DONE";
+		status = "disabled";
+	};
+};

@@ -1,0 +1,29 @@
+# Bloby i dane urządzenia - nigdy do repozytorium
+*.img
+*.bin
+*.wmfw
+*.zst
+*.apk
+*.tgz
+*.tar.gz
+nv_data*
+efs*/
+efs-sandbox/
+audio-fw/
+rx/
+sms.json
+modemd-state.json
+*.log
+dns-lte.txt
+
+# Artefakty budowania
+*.o
+*.ko
+*.mod
+*.mod.c
+*.cmd
+Module.symvers
+modules.order
+__pycache__/
+*.pyc
+*.bak*

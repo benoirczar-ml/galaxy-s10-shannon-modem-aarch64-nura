@@ -1,0 +1,110 @@
+# Kernel config based on: downstream arch/arm64/configs/exynos9820-beyond1lte_defconfig
+maintainer="chiffa <chiffathefoxx@gmail.com>"
+pkgname=linux-postmarketos-exynos9820
+pkgver=7.4.0_rc6
+pkgrel=31
+_commit="ec457b75a109b3ac8e55287ac580fd57915b481c"
+pkgdesc="Close-to-mainline kernel for Samsung Exynos 9820 devices"
+url="https://github.com/chiffathefox/exynos-9820-mainline-linux"
+arch="aarch64"
+_carch="arm64"
+_flavor="${pkgname#linux-}"
+license="GPL-2.0-only"
+makedepends="
+	bc
+	bison
+	clang
+	elfutils-dev
+	findutils
+	flex
+	linux-headers
+	lld
+	llvm
+	openssl-dev
+	pahole
+	perl
+	postmarketos-installkernel
+	python3
+	zstd
+"
+_config="config-$_flavor.$arch"
+source="
+	$pkgname-$_commit.tar.gz::$url/archive/$_commit.tar.gz
+	$_config
+	s10cp.c
+	s5000ap-cpif.c
+	s5000ap-cpif.h
+	s5000ap-shm.c
+	s5000ap-link.c
+	s5000ap-link.h
+	s5000ap-iodev.c
+	s5000ap-ctrl.c
+	s5000ap-attty.c
+"
+options="
+	!check
+	!strip
+	!tracedeps
+	pmb:cross-native
+"
+builddir="$srcdir/$pkgname-$_commit"
+builddir="$srcdir/exynos-9820-mainline-linux-$_commit"
+
+prepare() {
+	default_prepare
+	cp "$srcdir/$_config" .config
+	make ARCH="$_carch" LLVM=1 olddefconfig
+	cp "$srcdir/s10cp.c" drivers/misc/
+	echo "obj-m += s10cp.o" >> drivers/misc/Makefile
+	cp "$srcdir/s5000ap-cpif.c" drivers/misc/
+	cp "$srcdir/s5000ap-cpif.h" drivers/misc/
+	cp "$srcdir/s5000ap-shm.c" drivers/misc/
+	cp "$srcdir/s5000ap-link.c" drivers/misc/
+	cp "$srcdir/s5000ap-link.h" drivers/misc/
+	cp "$srcdir/s5000ap-iodev.c" drivers/misc/
+	cp "$srcdir/s5000ap-ctrl.c" drivers/misc/
+	cp "$srcdir/s5000ap-attty.c" drivers/misc/
+	echo "obj-m += s5000ap-cpif.o" >> drivers/misc/Makefile
+	echo "obj-m += s5000ap-shm.o" >> drivers/misc/Makefile
+	echo "obj-m += s5000ap-link.o" >> drivers/misc/Makefile
+	echo "obj-m += s5000ap-iodev.o" >> drivers/misc/Makefile
+	echo "obj-m += s5000ap-ctrl.o" >> drivers/misc/Makefile
+	echo "obj-m += s5000ap-attty.o" >> drivers/misc/Makefile
+}
+
+build() {
+	unset LDFLAGS
+	make ARCH="$_carch" LLVM=1 \
+		KBUILD_BUILD_VERSION="$((pkgrel + 1 ))-postmarketOS"
+}
+
+package() {
+	mkdir -p "$pkgdir"/boot
+	# No point in compressing the image because it's stored on UFS
+	make install modules_install dtbs_install \
+		ARCH="$_carch" \
+		LLVM=1 \
+		INSTALL_MOD_STRIP=1 \
+		INSTALL_PATH="$pkgdir"/boot \
+		INSTALL_MOD_PATH="$pkgdir"/usr \
+		INSTALL_DTBS_PATH="$pkgdir/boot/dtbs"
+
+	rm -f "$pkgdir"/usr/lib/modules/*/build "$pkgdir"/usr/lib/modules/*/source
+
+	install -D "$builddir"/include/config/kernel.release \
+		"$pkgdir/usr/share/kernel/$_flavor/kernel.release"
+}
+
+sha512sums="
+c682e49cadd8f25aa916ad360b99611ab43cbe730ed0b510f1a031fa08a4d1fee80641487b6d6cd367bb7288b7a096277be3fa3c55349ecb308a5619cfb5e130  linux-postmarketos-exynos9820-ec457b75a109b3ac8e55287ac580fd57915b481c.tar.gz
+5f0ada45dea4ebf1ac90911ec881378fa69d37898ad67ab155ebbff8aebe841c884a7bf6cab52a30756fd663eb8f23971d7b5336ce901851159b1dd12ce16aed  config-postmarketos-exynos9820.aarch64
+8c05060d52e27f102e1186a7b1a9091af64135cb1f7ee291d6d8e24e73839907a195e191806fc6edac2a12efb8bab3a06ee38f6df75e7e968ed20081f5501433  s10cp.c
+a4a8e263d9b5a1757f0e1abc1f22bb1af548cfae5d3f892de60b66e8c509aa529e184ee0ce1446bf749cf87846c521ab15d4c583827743d57020ebf080162640  s5000ap-cpif.c
+3d0bc9fd6fc707eff5af7e9ebcff32b85f4d5cdaf04e4910d60f5a4dfe39f02ff5bcd7b4cf24c1b72da597b81f76d7c53ce426cf855e373990d15977d6d81596  s5000ap-cpif.h
+9767e55f220bc0a73e7870dbfea933cbef160a6662e25ef6cc2d512d63632788fef8a51484755c0ebbd5d67475e946ffdc4d1e284093b9e9f44639c7c921aa59  s5000ap-shm.c
+454795c0d7015eb8470a102f57cd7b59d19659cef5c025a6b8dc32f1b0a58fdd1ef930edb8a84448da353c11888734ad572ce894981af917a9c92c249171db1c  s5000ap-link.c
+9a2d6d861ba09311c4ec8a3a31df22684bcfaf6e0c4324fd35149d05517782a27b8fa9a3a96a56928caf4521930adbe93adae7f79a3c8a5dea34b8418e939ba3  s5000ap-link.h
+3322c918dc71a66827c89cae7f6974a754ea4d44554889ad0dae08328499646337c4206dbb76575adde9952602882ca6b4a491868cce0aebb94681ecd9d93d76  s5000ap-iodev.c
+a94826071053c9efdcc33a3053c0561c0ac468f3795b1b79c36e0f365f0a0ed873a791937ba487e0ef6f28f0b9218ae4adf54c956fe34874140d0897b5013ca0  s5000ap-ctrl.c
+e4fe6f8298b14eb243f84e8d89299715665a079d24824a248192402c1afbd488c3e41e3a507b36b239af73136dc0971fa48187b39eef9195a5bd65e189b5f3eb  s5000ap-attty.c
+"

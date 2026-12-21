@@ -1,0 +1,6 @@
+# Modem S5000AP (Galaxy S10, mainline): port AT emulowany przez cp-modemd + rmnet0.
+# Etykieta ID_MM_ERICSSON_MBM wybiera wtyczke MBM ModemManagera (*ENAP/*E2IPCFG),
+# ktora konfiguruje statyczny IP na porcie sieciowym rmnet0.
+SUBSYSTEM=="tty", KERNEL=="ttySIPC0", ENV{ID_MM_DEVICE_PROCESS}="1", ENV{ID_MM_PORT_TYPE_AT_PRIMARY}="1", ENV{ID_MM_PHYSDEV_UID}="s5000ap", ENV{ID_MM_CANDIDATE}="1", ENV{ID_MM_ERICSSON_MBM}="1"
+SUBSYSTEM=="net", KERNEL=="rmnet0", ENV{ID_MM_DEVICE_PROCESS}="1", ENV{ID_MM_PHYSDEV_UID}="s5000ap", ENV{ID_MM_CANDIDATE}="1", ENV{ID_MM_ERICSSON_MBM}="1"
+SUBSYSTEM=="net", KERNEL=="rmnet[1-7]", ENV{ID_MM_PORT_IGNORE}="1", ENV{NM_UNMANAGED}="1"
