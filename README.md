@@ -1,37 +1,50 @@
-# Samsung Galaxy S10 (SM-G973F) – modem S5000AP na mainline Linux
+# Samsung Galaxy S10 (SM-G973F) – Shannon S5000AP modem on mainline Linux
 
-Eksperymentalny port modemu Shannon (S5000AP) w Exynos 9820 pod postmarketOS / mainline
-(jądro 7.4-rc). Bez kodu ani binariów Samsunga: protokoły odtworzone z zachowania modemu,
-z publicznych źródeł jądra S10 i z libsamsung-ipc.
+Experimental port of the Shannon (S5000AP) modem in the Exynos 9820 to mainline Linux,
+running under **Nura (formerly postmarketOS)**, kernel 7.4-rc, aarch64.
 
-## Co działa
-- Start CP (bootloader UDL, SBD, PIF_INIT_DONE / INIT_END), restart CP bez restartu telefonu,
-  zrzut stanu po awarii.
-- RFS (NV, pliki EFS) obsługiwane **wyłącznie w kopii sandbox** – prawdziwa partycja EFS nie jest zapisywana.
-- Samsung IPC: rejestracja w sieci (LTE), siła sygnału, SIM, IMEI.
-- ModemManager przez emulowany port AT (`/dev/ttySIPC0`) – wtyczka `ericsson-mbm`:
-  SMS (odbiór/wysyłka, PDU), USSD, sterowanie rozmowami (bez dźwięku), dane LTE na `rmnet0`
-  (statyczny IP z modemu), integracja z NetworkManager / GNOME.
+No Samsung code or binaries are included. The protocols were reconstructed from the modem's
+behaviour, the public S10 kernel sources and libsamsung-ipc.
 
-## Czego nie ma
-- Dźwięku (wymaga sterownika ABOX – zob. `docs/results/07_audio-rozpoznanie.md`).
-- Autostartu – wszystko uruchamiane ręcznie (`userspace/cp-modem.sh`).
+Polish version: [README.pl.md](README.pl.md)
 
-## Struktura
-| katalog | zawartość |
+## What works
+- CP boot (UDL bootloader, SBD, PIF_INIT_DONE / INIT_END), CP restart without rebooting the
+  phone, state dump after a crash.
+- RFS (NV, EFS files) served **only from a sandbox copy** – the real EFS partition is never written.
+- Samsung IPC: network registration (LTE), signal strength, SIM, IMEI.
+- ModemManager through an emulated AT port (`/dev/ttySIPC0`, `ericsson-mbm` plugin):
+  - SMS (receive / send, PDU mode)
+  - USSD
+  - call control (no audio yet)
+  - LTE data on `rmnet0` (static IP from the modem), integrated with NetworkManager / GNOME
+
+## What does not work yet
+- Call audio (needs an ABOX driver – see `docs/results/07_audio-rozpoznanie.md`).
+- Autostart – everything is started by hand (`userspace/cp-modem.sh start`).
+
+## Layout
+| directory | contents |
 |---|---|
-| `kernel/` | moduły: `s5000ap-cpif` (mailbox), `-shm` (pamięć), `-ctrl` (boot/SBD/debugfs), `-link` (SIPC5/SBD, pktproc, `rmnet0-7`), `-iodev` (`/dev/umts_*`), `-attty` (`ttySIPC0` ↔ `/dev/sipc-at`), fragment DT |
-| `userspace/` | `cp-modemd.py` (RFS-sandbox + klient IPC + serwer AT), `cp-modem.sh` (start/stop/status), `cp-boot.sh`, reguła udev |
-| `tools/re/` | narzędzia do analizy (capstone, ECT) |
-| `tools/experiments/` | jednorazowe testy (PDP, pakiety, USSD, połączenia) |
-| `pmaports/` | APKBUILD pakietu jądra z modułami (odniesienie) |
-| `docs/` | plan, wyniki kolejnych etapów, notatki techniczne |
+| `kernel/` | modules: `s5000ap-cpif` (mailbox), `-shm` (memory), `-ctrl` (boot/SBD/debugfs), `-link` (SIPC5/SBD, pktproc, `rmnet0-7`), `-iodev` (`/dev/umts_*`), `-attty` (`ttySIPC0` ↔ `/dev/sipc-at`), DT fragment |
+| `userspace/` | `cp-modemd.py` (RFS sandbox + IPC client + AT server), `cp-modem.sh` (start/stop/status/data-up/data-down), `cp-boot.sh`, udev rule |
+| `tools/re/` | analysis tools (capstone, ECT) |
+| `tools/experiments/` | one-off tests (PDP, packets, USSD, calls) |
+| `pmaports/` | kernel package APKBUILD with the modules (reference) |
+| `docs/` | plan, results of each stage, technical notes (in Polish) |
 
-## Wymagane pliki (nie są w repozytorium)
-Firmware modemu (obraz `radio` z własnego telefonu), `nv_data.bin` z własnej kopii EFS,
-tablica zegarów z ECT bootloadera (`tools/re/mkclk.py`). Każdy musi wyciągnąć je ze swojego
-urządzenia. Nie wysyłaj ich do repozytorium – zawierają dane identyfikujące urządzenie.
+## Files you need (not in this repository)
+Modem firmware (the `radio` image from your own phone), `nv_data.bin` from your own EFS
+backup, and the clock table from the bootloader ECT (`tools/re/mkclk.py`). Everyone has to
+extract them from their own device. Never commit them – they contain data that identifies
+the device.
 
-## Uwaga
-Kod eksperymentalny. Błędne zapisy do rejestrów modemu potrafią zawiesić SoC
-(warto mieć włączony watchdog). Moduły jądra: GPL-2.0.
+## Warning
+Experimental code. Wrong writes to modem registers can hang the SoC (keep a watchdog enabled).
+Make a full backup of your EFS partition before experimenting.
+
+## License
+GPL-2.0 – see [LICENSE](LICENSE).
+
+## Support
+If this work is useful to you: [buymeacoffee.com/benoirczar](https://buymeacoffee.com/benoirczar)
